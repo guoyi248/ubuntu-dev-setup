@@ -12,20 +12,39 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
-from extras import apps
+from extras import apps, menu
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 PACKAGES = {
-    "base": "ca-certificates curl wget git git-lfs unzip zip rsync jq ripgrep tree htop build-essential",
-    "dev": "openjdk-21-jdk maven python3-pip python3-venv pipx",
-    "desktop": "gnome-system-monitor flameshot keepassxc fonts-noto-cjk ibus-libpinyin",
+    "base": "ca-certificates curl wget git git-lfs unzip zip rsync jq ripgrep tree htop build-essential pkg-config vim nano p7zip-full",
+    "java": "openjdk-21-jdk maven",
+    "python": "python3 python3-pip python3-venv pipx",
+    "go": "golang-go",
+    "tmux": "tmux",
+    "clipboard": "python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0",
+    "history": "python3-gi gir1.2-gtk-3.0",
+    "diagnostics": "btop lm-sensors smartmontools nvme-cli pciutils usbutils lshw dmidecode net-tools dnsutils iputils-ping",
+    "libreoffice": "libreoffice libreoffice-l10n-zh-cn fonts-noto-cjk",
+    "okular": "okular",
+    "pdfarranger": "pdfarranger",
+    "vlc": "vlc",
+    "ffmpeg": "ffmpeg",
+    "flameshot": "flameshot",
+    "keepassxc": "keepassxc",
+    "remmina": "remmina",
+    "timeshift": "timeshift",
+    "rclone": "rclone",
+    "steam": "steam-installer steam-devices libvulkan1:i386 libgl1:i386 libegl1:i386 libxss1:i386 libxrandr2:i386 libasound2t64:i386 libpulse0:i386",
+    "gaming": "mangohud vulkan-tools mesa-utils",
+    "portainer": "xdg-utils",
+    "gnome": "gnome-system-monitor fonts-noto-cjk ibus-libpinyin language-pack-zh-hans language-pack-gnome-zh-hans",
     "power": "python3-gi upower",
     "monitor": "python3-gi python3-psutil gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 gnome-system-monitor gnome-shell-extension-appindicator",
-    "docker": "docker.io docker-compose-v2",
+    "docker": "docker.io docker-compose-v2 docker-buildx",
 }
-DEFAULT = ("base", "dev", "desktop", "code", "idea", "pycharm")
-MODULES = (*DEFAULT, "docker", "power", "plugins", "monitor", *apps.APPS)
+DEFAULT = menu.DEFAULT
+MODULES = (*menu.KEYS, *menu.BUNDLES)
 EXTENSIONS = [
     "ms-ceintl.vscode-language-pack-zh-hans",
     "ms-python.python",
@@ -69,8 +88,36 @@ def find_ide(key):
     return None
 
 
+def resolve(keys):
+    keys = menu.expand(keys)
+    if "portainer" in keys and "docker" not in keys:
+        keys.insert(keys.index("portainer"), "docker")
+    if (
+        "codex" in keys
+        and "node" not in keys
+        and not shutil.which("npm")
+        and not shutil.which("codex")
+        and not (HOME / ".local/bin/codex").exists()
+    ):
+        keys.insert(keys.index("codex"), "node")
+    return keys
+
+
 def tasks(modules, debs):
+    modules = resolve(modules)
     packages = []
+    if (
+        "node" in modules
+        and not shutil.which("npm")
+        and not any(Path(deb).name == "nodejs.deb" for deb in debs)
+    ):
+        packages.append("npm")
+    if "steam" in modules:
+        if Path("/snap/steam/current").exists():
+            raise SystemExit(
+                "检测到 Steam Snap，请先确认是否需要迁移。不会自动卸载或更换版本。"
+            )
+        yield ["sudo", "dpkg", "--add-architecture", "i386"]
     for name, group in PACKAGES.items():
         if name not in modules:
             continue
@@ -83,7 +130,14 @@ def tasks(modules, debs):
             continue
         packages.extend(group.split())
     missing = [name for name in IDE if name in modules and not find_ide(name)]
-    if missing:
+    regular_snaps = [
+        name
+        for name in ("redisinsight", "firefox")
+        if name in modules
+        and not Path("/snap", name, "current").exists()
+        and not shutil.which(name)
+    ]
+    if missing or regular_snaps:
         packages.append("snapd")
     if packages or debs:
         yield ["sudo", "apt-get", "update"]
@@ -98,8 +152,22 @@ def tasks(modules, debs):
         ]
     for key in missing:
         yield ["sudo", "snap", "install", IDE[key][0], "--classic"]
+    for name in regular_snaps:
+        yield ["sudo", "snap", "install", name]
     if "docker.io" in packages:
         yield ["sudo", "systemctl", "enable", "--now", "docker"]
+    if "codex" in modules:
+        if shutil.which("codex") or (HOME / ".local/bin/codex").exists():
+            print("保留已有 Codex CLI。")
+        else:
+            yield [
+                "npm",
+                "install",
+                "--global",
+                "--prefix",
+                str(HOME / ".local"),
+                "@openai/codex",
+            ]
     if "code" in modules:
         yield ["/usr/bin/python3", str(HERE / "extras/locale_code.py")]
         code = find_ide("code") or "/snap/bin/code"
@@ -119,9 +187,20 @@ def tasks(modules, debs):
                 print("未找到", key, "，跳过对应插件。")
     if "monitor" in modules:
         yield ["/usr/bin/python3", str(HERE / "extras/monitor.py")]
-    for key in ("desktop", "power"):
+    for key in ("gnome", "power"):
         if key in modules:
-            yield ["/usr/bin/python3", str(HERE / "extras/desktop.py"), key]
+            yield [
+                "/usr/bin/python3",
+                str(HERE / "extras/desktop.py"),
+                "desktop" if key == "gnome" else key,
+            ]
+    for tool in ("flameshot", "clipboard", "history"):
+        if tool in modules:
+            yield ["/usr/bin/python3", str(HERE / "extras/shortcuts.py"), tool]
+    if "backup" in modules:
+        yield ["/usr/bin/python3", str(HERE / "extras/backup.py"), "enable"]
+    if "portainer" in modules:
+        yield ["/usr/bin/python3", str(HERE / "extras/portainer.py")]
 
 
 def check_host(modules):
@@ -134,7 +213,11 @@ def check_host(modules):
         raise SystemExit("执行模式仅支持 Ubuntu 24.04 x86_64。")
     if os.geteuid() == 0:
         raise SystemExit("请使用普通用户启动，不要给整个脚本加 sudo。")
-    if {"desktop", "power", "monitor"} & set(modules) and (
+    if "clipboard" in modules and os.getenv("XDG_SESSION_TYPE") != "x11":
+        raise SystemExit("隐私剪贴板只支持 X11。请取消 49 后重试其他选项。")
+    if {"gnome", "power", "monitor", "backup", "clipboard", "history"} & set(
+        modules
+    ) and (
         "GNOME" not in os.getenv("XDG_CURRENT_DESKTOP", "").upper()
         or not os.getenv("DBUS_SESSION_BUS_ADDRESS")
         or os.getenv("SSH_CONNECTION")
@@ -149,7 +232,7 @@ def main():
     )
     selection = p.add_mutually_exclusive_group()
     selection.add_argument(
-        "--menu", action="store_true", help="交互选择六款常用软件，不包含默认模块"
+        "--menu", action="store_true", help="按编号选择开发环境、应用、容器与桌面设置"
     )
     selection.add_argument(
         "--only", nargs="+", choices=MODULES, help="仅执行指定模块，空格分隔"
@@ -163,17 +246,37 @@ def main():
         help="额外安装明确指定的可信本地 deb，可重复",
     )
     args = p.parse_args()
-    initial = apps.menu() if args.menu else args.only or DEFAULT
+    initial = menu.choose() if args.menu else args.only or DEFAULT
     if not initial:
         print("已取消，未执行任何操作。")
         return
-    modules = list(dict.fromkeys([*initial, *args.add]))
+    modules = resolve([*initial, *args.add])
     debs = [path.resolve(strict=True) for path in args.deb]
     if any(not f.is_file() or f.suffix != ".deb" for f in debs):
         p.error("仅支持本地 .deb 文件")
     if args.apply:
         check_host(modules)
-    print("执行" if args.apply else "预览", "·", " ".join(modules))
+    print(
+        "\n所选项目与依赖" if args.apply else "\n预览",
+        "·",
+        "、".join(menu.LABELS[m] for m in modules),
+    )
+    if "portainer" in modules:
+        print(
+            "Portainer CE 将获得本机 Docker 管理权限，可控制主机。仅发布到 https://127.0.0.1:9443/，请立即完成管理员初始化。"
+        )
+    if "steam" in modules:
+        print("Steam 需要启用 i386 架构与 Ubuntu multiverse 软件源。不会改动游戏库。")
+    if "plugins" in modules:
+        print("插件只为已安装或本次选中的 JetBrains IDE 安装。请先退出这两个 IDE。")
+    if "clipboard" in modules:
+        print(
+            "仅支持 X11。首次按 Ctrl+Alt+V 开始在内存中记录复制文本，不随开机启动，敏感信息过滤可能遗漏。"
+        )
+    if "history" in modules:
+        print("将备份并追加 Bash 配置。F8 在本机显示历史命令，可能含敏感信息。")
+    if "backup" in modules:
+        print("启用每日会话备份，最近 7 份明文归档保存在本机个人目录，可能含敏感对话。")
     if "power" in modules:
         print("注意：插电不因空闲锁屏，离开请按 Super+L。电池挂起策略不变。")
     if debs:

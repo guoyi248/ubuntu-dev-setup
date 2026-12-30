@@ -1,11 +1,11 @@
 """可选桌面应用。固定安装包校验值，不执行下载站返回的脚本。"""
 
 import hashlib
-import re
 import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -82,39 +82,118 @@ APPS = {
         "7ea3f45746b4d440be6ca90df947f4a24ad73880e5de9acaea781db26a3a2898",
         "c0703b67dd6871dc008ddbecbcb0b1f3907da64bca0daa835ba0d50bdaceb89f",
     ),
+    "node": App(
+        "Node.js + npm",
+        "nodejs",
+        "22.24.0-1nodesource1",
+        "",
+        "https://deb.nodesource.com/node_22.x/pool/main/n/nodejs/nodejs_22.24.0-1nodesource1_amd64.deb",
+        37995300,
+        "384f24b2dc3cf55adcfc940e4859589bf620e2f301bd41211d80a9ea2b3a3a2d",
+    ),
+    "chrome": App(
+        "Google Chrome",
+        "google-chrome-stable",
+        "159.0.8154.112-1",
+        "",
+        "https://dl.google.com/linux/chrome-stable/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_amd64.deb",
+        151773312,
+        "41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84",
+    ),
+    "edge": App(
+        "Microsoft Edge",
+        "microsoft-edge-stable",
+        "159.0.4402.72-1",
+        "",
+        "https://packages.microsoft.com/repos/edge-stable/pool/main/m/microsoft-edge-stable/microsoft-edge-stable_159.0.4402.72-1_amd64.deb",
+        206955994,
+        "1cb6ff43d6bb9cb388353a1bc905a04c758bcb22a82aae6e7f1cef5ed8e159ea",
+    ),
+    "claude": App(
+        "Claude Desktop",
+        "claude-desktop",
+        "20.10192.1",
+        "",
+        "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_20.10192.1_amd64.deb",
+        198329108,
+        "0c9cffaaa1a3d0f8e52b950351eeb9338f110a67ebf2a2dfedb017aed05a2b61",
+    ),
+    "chatgpt": App(
+        "ChatGPT",
+        "chatgpt",
+        "26.1218.102019",
+        "",
+        "https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1218.102019_amd64.deb",
+        540888730,
+        "1b51bd484ca2c148fd7bee1f10254dce95750dc8c8853d6e8aa9c10072b6e90b",
+    ),
+    "antigravity": App(
+        "Antigravity",
+        "antigravity",
+        "1.23.2-1776332190",
+        "",
+        "https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/pool/antigravity-debian/antigravity_1.23.2-1776332190_amd64_d29aa2e214aa69c5a7199fce43624422.deb",
+        159943712,
+        "bdd5f32d26791c36640bd2f713f5ebd6e78fe429c3cc27a72668fda6ad6317a4",
+    ),
+    "dbeaver": App(
+        "DBeaver CE",
+        "dbeaver-ce",
+        "26.3.1",
+        "",
+        "https://dbeaver.io/files/dbeaver-ce_latest_amd64.deb",
+        136678792,
+        "42f27e20e6adcb8652e5177a46a2cee10e7693e7d74894b5b6043da07ffb2a88",
+    ),
+    "compass": App(
+        "MongoDB Compass",
+        "mongodb-compass",
+        "1.55.0",
+        "",
+        "https://downloads.mongodb.com/compass/mongodb-compass_1.55.0_amd64.deb",
+        135814708,
+        "01d71854935a0f7cf67cbc2a63396887a1eb379f39d4d5d5c892fca4cf6b7412",
+    ),
+    "localsend": App(
+        "LocalSend",
+        "localsend",
+        "1.19.1+66",
+        "",
+        "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-x86-64.deb",
+        24667436,
+        "18b5973b332144b75470f1a28d51321da33ba698e286211226fe5278a0181ef8",
+    ),
+    "clash": App(
+        "Clash Verge Rev",
+        "clash-verge",
+        "2.6.0",
+        "",
+        "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.6.0/Clash.Verge_2.6.0_amd64.deb",
+        105622680,
+        "0b2f77abbb1fd0c4bbf9069b5caa537e43fc78511175da7fbfc6de6de3d46e6d",
+    ),
+    "wps": App(
+        "WPS Office",
+        "wps-office",
+        "12.1.2.30327.AK.preread.sw",
+        "",
+        "https://wps-linux-personal.wpscdn.cn/wps/download/ep/Linux2023/30327/wps-office_12.1.2.30327.AK.preread.sw.Personal_873350_amd64.deb",
+        574534378,
+        "7b3b25acb55f66471981e2884990c235013feb097214e833815eb6cc19e988be",
+    ),
 }
 
 
-def parse_choices(text):
-    text = text.strip().lower()
-    if text in ("", "0", "q"):
-        return []
-    if text in ("a", "all", "全选"):
-        return list(APPS)
-    lookup = {str(i): key for i, key in enumerate(APPS, 1)}
-    lookup.update({key: key for key in APPS})
-    lookup.update({app.label.lower(): key for key, app in APPS.items()})
-    tokens = re.split(r"[\s,，、]+", text)
-    try:
-        return list(dict.fromkeys(lookup[t] for t in tokens))
-    except KeyError as exc:
-        raise ValueError(f"无法识别 {exc.args[0]!r}，请重新选择。") from None
-
-
-def menu():
-    print("\n  常用软件选装    Ubuntu 24.04 · x86_64\n")
-    for i, (key, app) in enumerate(APPS.items(), 1):
-        print(f"  [{i}] {app.label}  ·  {key}  ·  {app.size / 1_000_000:.0f} MB")
-    print("\n  输入多个编号，如 1 2 6。输入 a 全选，直接回车取消。")
-    while True:
-        try:
-            return parse_choices(input("  选择 › "))
-        except ValueError as exc:
-            print(exc)
-
-
 def installed(app):
-    if (Path.home() / "Applications" / app.executable).is_file():
+    if (
+        app.package == "localsend"
+        and (
+            Path.home()
+            / ".local/share/deskutils/localsend/opt/localsend_app/localsend_app"
+        ).is_file()
+    ):
+        return True
+    if app.executable and (Path.home() / "Applications" / app.executable).is_file():
         return True
     status = subprocess.run(
         ["dpkg-query", "-W", "-f=${db:Status-Status}", app.package],
@@ -143,6 +222,8 @@ def pending(modules):
         print(
             f"将下载约 {total / 1_000_000:.0f} MB。核验后由 APT 安装，厂商脚本可能以管理员权限运行。"
         )
+        if any(app.package in MANUAL for app in selected):
+            print("WPS 和 ChatGPT 可能要求浏览器下载，届时按提示提供对应版本的 deb。")
         if APPS["baidunetdisk"] in selected:
             print(
                 "注意：百度网盘此版本的官方桌面启动器带 --no-sandbox，关闭了应用内沙箱。"
@@ -155,6 +236,60 @@ class SecureRedirect(urllib.request.HTTPRedirectHandler):
         if not newurl.startswith("https://"):
             raise ValueError("拒绝非 HTTPS 重定向")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+MANUAL = {
+    "wps-office": ("https://linux.wps.cn/", "wps-office*.deb"),
+    "chatgpt": ("https://chatgpt.com/download/", "*[Cc]hat[Gg][Pp][Tt]*.deb"),
+}
+
+
+def use_local(app, target):
+    """Accept only an exact match to the published manifest, even for manual downloads."""
+    if app.package not in MANUAL:
+        return False
+    page, pattern = MANUAL[app.package]
+
+    def matching():
+        for name in ("Downloads", "下载"):
+            for path in (Path.home() / name).glob(pattern):
+                if (
+                    path.is_file()
+                    and not path.is_symlink()
+                    and path.stat().st_size == app.size
+                ):
+                    with path.open("rb") as stream:
+                        if (
+                            hashlib.file_digest(stream, "sha256").hexdigest()
+                            == app.sha256
+                        ):
+                            shutil.copyfile(path, target)
+                            print(f"  已匹配本机下载的 {app.label} 安装包。")
+                            return True
+        return False
+
+    if matching():
+        return True
+    print(f"厂商限制直接下载。请从 {page} 获取 {app.label} {app.version} amd64 deb。")
+    if not sys.stdin.isatty():
+        return False
+    location = input(
+        "保存到 Downloads 或 下载 后回车，或输入 deb 完整路径，q 取消 › "
+    ).strip()
+    if not location:
+        return matching()
+    if location.lower() == "q":
+        return False
+    source = Path(location).expanduser()
+    if (
+        not source.is_file()
+        or source.suffix != ".deb"
+        or source.stat().st_size != app.size
+    ):
+        return False
+    verify(source, app.sha256)
+    shutil.copyfile(source, target)
+    return True
 
 
 def download(app, path):
@@ -196,6 +331,10 @@ def download(app, path):
                     print()
                 return
         except (OSError, HTTPException) as exc:
+            if isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403, 404):
+                if use_local(app, path):
+                    return
+                raise OSError(f"官方下载不可用，{exc}") from exc
             if attempt == 4:
                 raise OSError(f"下载失败，{exc}") from exc
             print(f"下载中断，正在重试 ({attempt + 1}/4)…", flush=True)
@@ -211,7 +350,7 @@ def verify(path, expected):
 def prepare(app, folder):
     deb = folder / (app.package + ".deb")
     source = deb.with_suffix(".zip") if app.zip_sha256 else deb
-    print(f"正在下载 {app.label}  {app.url}", flush=True)
+    print(f"正在准备 {app.label}  {app.url}", flush=True)
     try:
         download(app, source)
         if app.zip_sha256:

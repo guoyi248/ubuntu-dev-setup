@@ -10,23 +10,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 import setup
-from extras import apps
+from extras import apps, menu
 
 
 class SelectionTests(unittest.TestCase):
     def test_multiple_and_duplicate(self):
         self.assertEqual(
-            apps.parse_choices("1，微信 6,QQ、apifox"), ["qq", "wechat", "apifox"]
+            menu.parse_choices("1，微信 6,QQ、apifox"), ["qq", "wechat", "apifox"]
         )
-        self.assertEqual(apps.parse_choices("a"), list(apps.APPS))
-        self.assertEqual(apps.parse_choices(""), [])
+        self.assertEqual(menu.parse_choices("a"), list(menu.KEYS[:6]))
+        self.assertEqual(menu.parse_choices(""), [])
         with self.assertRaises(ValueError):
-            apps.parse_choices("1 7")
+            menu.parse_choices("1 999")
 
     def test_menu_never_adds_default_modules(self):
         with (
             patch.object(sys, "argv", ["setup.py", "--menu", "--apply"]),
-            patch("builtins.input", side_effect=["7", "1 2 6", "y"]),
+            patch("builtins.input", side_effect=["999", "1 2 6", "y"]),
             patch("setup.check_host") as host,
             patch(
                 "extras.apps.installed", side_effect=lambda app: app.package == "wechat"
@@ -91,15 +91,30 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(set(setup.DEFAULT) & set(apps.APPS))
         self.assertEqual(
             set(apps.APPS),
-            {"qq", "wechat", "baidunetdisk", "wemeet", "finalshell", "apifox"},
+            {
+                "qq",
+                "wechat",
+                "baidunetdisk",
+                "wemeet",
+                "finalshell",
+                "apifox",
+                "wps",
+                "localsend",
+                "chrome",
+                "edge",
+                "node",
+                "compass",
+                "dbeaver",
+                "clash",
+                "antigravity",
+                "claude",
+                "chatgpt",
+            },
         )
         for app in apps.APPS.values():
             self.assertRegex(app.sha256, r"^[a-f0-9]{64}$")
             self.assertTrue(app.url.startswith("https://"))
-            self.assertIn(
-                app.package,
-                {"linuxqq", "wechat", "baidunetdisk", "wemeet", "finalshell", "apifox"},
-            )
+            self.assertRegex(app.package, r"^[a-z][a-z0-9-]*$")
 
 
 class DownloadTests(unittest.TestCase):

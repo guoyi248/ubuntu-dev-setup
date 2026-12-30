@@ -72,3 +72,15 @@ sudo docker system df
 ```
 
 若准备把数据迁移到另一块盘，先确认 Docker 使用的存储后端、挂载依赖、绑定目录和命名卷。按应用要求导出数据库并安排停机窗口，停止写入后再复制数据、合并配置、验证服务并测试重启。Docker 的 `data-root` 与 containerd 的数据路径可能需要分别设置，参见 [Docker 守护进程配置](https://docs.docker.com/engine/daemon/)。工具不会覆盖现有 daemon.json、停止现有容器或自动搬迁卷。
+
+## Docker 管理中心
+
+在菜单输入 `17`，或运行 `./setup.py --only portainer --apply`。工具会自动加入 Docker 检查。只选 `16` 时不安装管理面板。已有 Docker 命令、数据目录或配置文件会保留，遇到缺失的本机服务请先检查 `sudo systemctl status docker`。
+
+- 新装 Docker 使用 Ubuntu 的 docker.io、Compose v2 和 Buildx。管理中心使用 [Portainer CE 官方 LTS 镜像](https://docs.portainer.io/start/install-ce/server/docker/linux)。挂载本机 Docker 套接字和 `portainer_data` 数据卷，不连接远程 Docker。
+- Portainer 能管理容器、卷和主机挂载，拥有控制主机的能力。只在可信的个人电脑上启用，保管好管理员密码。依据 [Docker 端口发布说明](https://docs.docker.com/engine/network/port-publishing/)，新建面板要求 Docker Engine 28 或更高版本，仅发布 `127.0.0.1:9443`。
+- 遇到已有面板、同名容器或已有数据卷会跳过部署。端口冲突时停止，不关闭其他服务。容器使用 `unless-stopped` 重启策略。
+- 新部署后在应用菜单打开「Docker 管理中心」。它通过默认浏览器访问 [本机面板](https://127.0.0.1:9443/)。Portainer 默认使用自签名证书，请核对本机地址和容器身份，保留系统证书验证。
+- 立即在本机创建管理员，按提示选择本地 Docker 环境。若要求 Setup token，可在本机终端用 `sudo docker logs --tail 100 portainer 2>&1 | grep setup_token` 查找。不要公开令牌或日志。首次初始化超时可以用 `sudo docker restart portainer` 仅重启新装的面板。
+
+检查状态可运行 `sudo docker ps --filter name=portainer`。若要停用本工具新建的面板，运行 `sudo docker stop portainer`，此操作保留容器和数据卷。

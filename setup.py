@@ -8,7 +8,11 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
+from contextlib import ExitStack
 from pathlib import Path
+
+from extras import apps
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -21,7 +25,7 @@ PACKAGES = {
     "docker": "docker.io docker-compose-v2",
 }
 DEFAULT = ("base", "dev", "desktop", "code", "idea", "pycharm")
-MODULES = (*DEFAULT, "docker", "power", "plugins", "monitor")
+MODULES = (*DEFAULT, "docker", "power", "plugins", "monitor", *apps.APPS)
 EXTENSIONS = [
     "ms-ceintl.vscode-language-pack-zh-hans",
     "ms-python.python",
@@ -143,7 +147,11 @@ def main():
     p.add_argument(
         "--apply", action="store_true", help="执行列出的操作，可能需要本机 sudo 密码"
     )
-    p.add_argument(
+    selection = p.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--menu", action="store_true", help="交互选择六款常用软件，不包含默认模块"
+    )
+    selection.add_argument(
         "--only", nargs="+", choices=MODULES, help="仅执行指定模块，空格分隔"
     )
     p.add_argument("--add", nargs="+", choices=MODULES, default=[], help="额外加入模块")
@@ -155,7 +163,11 @@ def main():
         help="额外安装明确指定的可信本地 deb，可重复",
     )
     args = p.parse_args()
-    modules = list(dict.fromkeys([*(args.only or DEFAULT), *args.add]))
+    initial = apps.menu() if args.menu else args.only or DEFAULT
+    if not initial:
+        print("已取消，未执行任何操作。")
+        return
+    modules = list(dict.fromkeys([*initial, *args.add]))
     debs = [path.resolve(strict=True) for path in args.deb]
     if any(not f.is_file() or f.suffix != ".deb" for f in debs):
         p.error("仅支持本地 .deb 文件")
@@ -166,10 +178,28 @@ def main():
         print("注意：插电不因空闲锁屏，离开请按 Super+L。电池挂起策略不变。")
     if debs:
         print("注意：本地 deb 的维护脚本可以获得管理员权限，请自行核实来源。")
-    for command in tasks(modules, debs):
-        print("+", shlex.join(command), flush=True)
-        if args.apply:
-            subprocess.run(command, check=True)
+    pending = apps.pending(modules)
+    if args.menu and args.apply:
+        if not pending and not debs and all(m in apps.APPS for m in modules):
+            print("所选应用都已安装。")
+            return
+        if input("确认执行以上选择？[y/N] ").strip().lower() not in {"y", "yes", "是"}:
+            print("已取消，未执行任何操作。")
+            return
+    with ExitStack() as stack:
+        if pending and args.apply:
+            folder = Path(
+                stack.enter_context(
+                    tempfile.TemporaryDirectory(prefix="ubuntu-dev-apps-")
+                )
+            )
+            debs.extend(apps.prepare(app, folder) for app in pending)
+        elif pending:
+            debs.extend(Path("<临时目录>") / (app.package + ".deb") for app in pending)
+        for command in tasks(modules, debs):
+            print("+", shlex.join(command), flush=True)
+            if args.apply:
+                subprocess.run(command, check=True)
     print(
         "执行完成。请查看上方跳过项。"
         if args.apply
@@ -180,5 +210,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("已取消。")
     except (OSError, subprocess.CalledProcessError) as exc:
         sys.exit(f"已停止，之前完成的步骤保留。修复后可重跑。\n{exc}")

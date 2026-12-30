@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ubuntu 开荒工具 · 一键选装</title>
+<style>
+:root{font:16px/1.7 system-ui,sans-serif;color:#122924;background:#f6f8f5;--green:#08644c;--line:#cfdcd5}
+*{box-sizing:border-box}
+body{max-width:900px;margin:auto;padding:0 24px 40px}
+nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{padding:24px 0;border-bottom:1px solid var(--line)}
+a{color:var(--green);text-underline-offset:4px}
+nav b{font:700 16px monospace;letter-spacing:-.3px}
+nav b span{color:var(--green);margin-right:8px}
+header{margin:52px 0 30px}
+small{font:600 14px/1.5 monospace;color:var(--green)}
+h1{font-size:clamp(32px,5.6vw,52px);line-height:1.22;letter-spacing:-.04em;margin:12px 0}
+h2{font-size:21px;margin:0}
+p{margin:8px 0 16px;color:#47605a}
+section{background:white;border:1px solid var(--line);padding:24px;border-radius:16px;margin:16px 0}
+code{font:15px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+p code{white-space:nowrap}
+.line{background:#102b25;padding:16px;color:#e5faf0;border-radius:10px}
+.line code:before{content:"$ ";color:#82e4ae}
+button,.btn{font:600 15px/1.5 system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;border:0;padding:9px 15px;border-radius:7px}
+button{background:#a8f3c4;color:#102b25}
+.btn{background:var(--green);color:white}
+button:hover,.btn:hover{filter:brightness(.94)}
+.hint,details,footer{font-size:14px;color:#47605a}
+.hint,details{margin:14px 0 0}
+summary{cursor:pointer}
+aside{padding:14px 0}
+footer{border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:650px){
+  body{padding:0 14px 30px}
+  header{margin:32px 0 20px}
+  nav b{font-size:14px}
+  section{padding:17px}
+  .row{align-items:flex-start;flex-direction:column}
+  button,.btn{width:100%;text-align:center}
+  code{font-size:14px}
+}
+</style>
+</head>
+<body>
+<nav><b><span aria-hidden="true">&gt;_</span>ubuntu-dev-setup</b><a href="https://github.com/guoyi248/ubuntu-dev-setup">GitHub ↗</a></nav>
+<main>
+<header>
+  <small>v0.5.0 · Ubuntu 24.04 LTS · GNOME · x86_64</small>
+  <h1>装好 Ubuntu，选好常用软件</h1>
+  <p>从 52 项工具和设置里按需选择。打开菜单无需 Git 或 pip，确认清单后才开始安装。</p>
+</header>
+<section>
+  <h2>在线打开菜单</h2>
+  <p>用普通用户打开 Bash 终端，粘贴命令并回车。请先确认信任<a href="https://github.com/guoyi248/ubuntu-dev-setup/tree/v0.5.0">本版源码</a>。</p>
+  <div class="row line"><code id="command">sh &lt;(wget -O- https://guoyi248.github.io/ubuntu-dev-setup/i)</code><button type="button" data-target="command">复制命令</button></div>
+  <p class="hint">输入 <code>1 2 6</code> 选 QQ、微信和 Apifox，或输入 <code>51 52</code> 选 UU 远程和 DeepSeek Harness。输入 <code>y</code> 确认，直接回车取消。</p>
+</section>
+<section>
+  <div class="row"><h2>下载后离线打开菜单</h2><a class="btn" download="go.pyz" href="./go.pyz">下载 go.pyz · 36 KB</a></div>
+  <p>可通过 U 盘转交。打开文件所在的文件夹，右键选择「在终端打开」，再运行下面的命令。</p>
+  <div class="row line"><code id="local">python3 go.pyz</code><button type="button" data-target="local">复制命令</button></div>
+  <details><summary>检查文件完整性 · SHA-256</summary><code>ecff9cb7957175f2417a46852058008babc1fed1a2124bd1b094c3bb43796304</code><br><a href="./SHA256SUMS" download>下载校验文件</a>，在同一目录运行 <code>sha256sum -c SHA256SUMS</code>。</details>
+</section>
+<aside>
+  <h2>国内直连能装哪些？</h2>
+  <p>单文件内含完整菜单。实际安装还取决于 Ubuntu 软件源、厂商网站和应用商店。在本机运行 <code>python3 go.pyz --check</code> 可测试 19 个厂商下载入口。部分软件仍需要在线获取依赖。</p>
+</aside>
+</main>
+<footer><a href="https://github.com/guoyi248/ubuntu-dev-setup#readme">完整菜单与使用说明</a><a href="https://github.com/guoyi248/ubuntu-dev-setup/releases/tag/v0.5.0">版本与下载 ↗</a></footer>
+<script>
+for (const button of document.querySelectorAll('button')) {
+  button.addEventListener('click', async () => {
+    const text = document.getElementById(button.dataset.target);
+    try {
+      await navigator.clipboard.writeText(text.textContent);
+      button.textContent = '已复制';
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(text);
+      button.textContent = '请手动复制';
+    }
+    setTimeout(() => { button.textContent = '复制命令'; }, 2200);
+  });
+}
+</script>
+</body>
+</html>

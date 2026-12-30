@@ -252,7 +252,7 @@ def pending(modules):
     if selected:
         total = sum(app.size for app in selected)
         print(
-            f"将下载约 {total / 1_000_000:.0f} MB。校验后安装，APT 依赖和 deb 安装脚本可能需要管理员权限。"
+            f"安装包共约 {total / 1_000_000:.0f} MB。校验后安装，APT 依赖和 deb 安装脚本可能需要管理员权限。"
         )
         if APPS["uuyc"] in selected:
             print(
@@ -387,12 +387,30 @@ def verify(path, expected):
             raise ValueError("SHA-256 校验失败，请检查是否有新版安装工具")
 
 
-def prepare(app, folder):
+def copy_matching(app, packages, target):
+    """Names vary by vendor. Match the original download by size and SHA-256."""
+    expected = app.zip_sha256 or app.sha256
+    for path in packages.iterdir():
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != app.size:
+            continue
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+                continue
+            stream.seek(0)
+            with target.open("xb") as dest:
+                shutil.copyfileobj(stream, dest)
+        print(f"  ✓ 使用本地 {app.label} 安装包，跳过厂商下载。")
+        return True
+    return False
+
+
+def prepare(app, folder, *, packages=None):
     deb = folder / app.filename
     source = deb.with_suffix(".zip") if app.zip_sha256 else deb
     print(f"正在准备 {app.label}  {app.url}", flush=True)
     try:
-        download(app, source)
+        if packages is None or not copy_matching(app, packages, source):
+            download(app, source)
         if app.appimage:
             verify(source, app.sha256)
             print(f"  ✓ {app.label} {app.version} x86_64 AppImage 校验通过")

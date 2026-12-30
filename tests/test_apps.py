@@ -33,7 +33,7 @@ class SelectionTests(unittest.TestCase):
             ),
             patch(
                 "extras.apps.prepare",
-                side_effect=lambda app, path: path / (app.package + ".deb"),
+                side_effect=lambda app, path, **kwargs: path / (app.package + ".deb"),
             ) as prepare,
             patch("subprocess.run") as run,
             patch("builtins.print"),

@@ -1,20 +1,50 @@
 # Ubuntu 开荒工具 · ubuntu-dev-setup
 
-**Ubuntu 24.04 LTS · GNOME · x86_64** 的中文选装工具。52 个选项覆盖开发、办公、容器、数据库客户端、AI、游戏和桌面设置。用系统 Python 运行，无需预装 pip 包。
+**Ubuntu 24.04 LTS · GNOME · x86_64** 的中文选装工具。52 个选项覆盖开发、办公、容器、数据库客户端、AI、游戏和桌面设置。**新系统无需预装 Git、curl 或 pip。**
 
-## 一条命令打开选装菜单
+[打开下载页](https://guoyi248.github.io/ubuntu-dev-setup/) · [下载单文件版 go.pyz](https://guoyi248.github.io/ubuntu-dev-setup/go.pyz) · [GitHub 备用下载](https://github.com/guoyi248/ubuntu-dev-setup/releases/download/v0.5.0/go.pyz) · [查看全部 52 项](#选装菜单)
 
-在 Ubuntu 自带的 Bash 终端中粘贴一行，使用普通用户打开菜单。**无需 Git、curl 或 pip**。先看[启动脚本](go.py)，确认信任此仓库后再运行。
+## 一条命令打开菜单
+
+按 **Ctrl + Alt + T** 打开 Ubuntu 的 Bash 终端，以普通用户运行。请先确认信任[启动脚本](site/launch.sh)和[安装代码](setup.py)。不要在整条命令前加 `sudo`。
 
 ```bash
-python3 -I <(wget -nv -O- https://raw.githubusercontent.com/guoyi248/ubuntu-dev-setup/main/go.py)
+sh <(wget -O- https://guoyi248.github.io/ubuntu-dev-setup/i)
 ```
 
-输入编号，支持空格、逗号和连续区间。看到清单后输入 `y` 确认，直接回车取消。输入 `d` 选择默认开发环境，输入 `51 52` 只选 UU 远程和 DeepSeek Harness。想预览时，在上面整行末尾加上 ` --preview`。
+1. 输入编号并回车，例如 `1 2 6` 选 QQ、微信和 Apifox，`51 52` 选网易 UU 远程和 DeepSeek Harness。
+2. 核对软件、依赖和权限提示。输入 `y` 并回车才开始安装，直接回车取消。需要管理员权限时再在本机输入密码。
+3. 仅查看计划时，在命令末尾加 ` --preview`。在线命令只从本仓库的 GitHub Pages 请求一次，启动菜单无需再访问 GitHub Raw 或源码下载站。
 
-- **没有 wget** 时，用浏览器将 [go.py](https://raw.githubusercontent.com/guoyi248/ubuntu-dev-setup/main/go.py) 保存到本机，在文件所在目录运行 `python3 -I go.py`。
-- 启动器用 Python 标准库下载固定版本的源码，核对运行文件的 SHA-256 后在临时目录中打开菜单，退出即清理。需要联网访问 GitHub。仅安装所选项目及所需依赖。
-- **51 · UU 远程** 的官方 deb 会启用并启动后台服务。**52 · DeepSeek Harness** 是候选版 AppImage，厂商启动器在系统禁止用户命名空间时可能关闭应用内沙箱。请阅读[两款应用的安装说明](docs/desktop.md#uu-远程和-deepseek-harness)。
+## 国内直连和离线打开
+
+**有了单文件版就能离线打开菜单和预览。实际安装能否直连取决于所选软件和当前网络。** 工具沿用本机的网络配置，不切换系统软件源或代理。
+
+没有 wget、命令太长或 GitHub Pages 连接超时时，下载 [go.pyz](https://github.com/guoyi248/ubuntu-dev-setup/releases/download/v0.5.0/go.pyz)。也可以从能联网的电脑用 U 盘带过去。在文件所在文件夹空白处右键选择「在终端打开」，输入下面这条短命令。
+
+```bash
+python3 go.pyz
+```
+
+只想测网络时运行 `python3 go.pyz --check`。它会请求 19 个厂商下载入口，只读取响应头和首字节，不安装软件。结果只反映当前网络，启用了代理或 TUN 时也会受其影响。**可连接不代表整个文件能下完或校验通过。**
+
+| 要安装的内容 | 还需要什么网络条件 |
+|---|---|
+| Git、Java、Python、Go、Docker 引擎等 | 本机 APT 软件源能更新并下载所需依赖 |
+| QQ、微信、百度网盘、腾讯会议、UU 远程、DeepSeek Harness 等 | 厂商下载地址可访问，或提前备好匹配的安装包。WPS 和 ChatGPT 可能返回 403 |
+| LocalSend、Clash Verge Rev | 需要 GitHub Releases 或匹配的本地安装包 |
+| VS Code、IDEA、PyCharm 及插件 | 按需访问 Snap 商店、VS Code 或 JetBrains 插件市场 |
+| Portainer、Codex CLI | 分别依赖 Docker 镜像仓库和 npm 仓库 |
+
+`--check` 不检测 APT、Snap、插件市场、Docker 镜像或 npm。遇到失败时可以先去掉异常项，单独安装其他软件。
+
+**提前备包**　把[清单](extras/apps.py)中对应版本的原始文件放到 `go.pyz` 同级的 `packages/` 文件夹，直接运行 `python3 go.pyz`。19 项厂商安装包均支持，Apifox 保留原 ZIP，DeepSeek Harness 保留 AppImage。文件名不限，大小和 SHA-256 都匹配才复用，否则尝试官方地址。APT 仍会联网处理依赖。详见[安装与校验](docs/desktop.md#常用软件选装)。
+
+**核对单文件**　从[同一版发布页](https://github.com/guoyi248/ubuntu-dev-setup/releases/tag/v0.5.0)获取 `SHA256SUMS`，与 `go.pyz` 放在一起执行 `sha256sum -c SHA256SUMS`。只使用可信来源的文件和校验值。
+
+## 选装菜单
+
+编号可以用空格、逗号或连续区间组合，也可以输入模块名。
 
 | 想做什么 | 在菜单输入 |
 |---|---|
@@ -24,6 +54,7 @@ python3 -I <(wget -nv -O- https://raw.githubusercontent.com/guoyi248/ubuntu-dev-
 | Docker、Portainer 和三个数据库客户端 | `16-20` |
 | LibreOffice 中文套件、PDF、影音与局域网传文件 | `22-27` |
 | Steam 和性能监测工具 | `47 48` |
+| 网易 UU 远程和 DeepSeek Harness | `51 52` |
 | 默认开发环境，再加 Docker 管理中心 | `d 17` |
 
 `a` 仍选旧版的 1–6 项。`d` 包括 7–9、12–14、28、29、39。也可输入模块名，例如 `java python idea pycharm portainer`。重复选择会合并。多项组合可能需要数 GB 的流量与磁盘空间。
@@ -33,6 +64,7 @@ python3 -I <(wget -nv -O- https://raw.githubusercontent.com/guoyi248/ubuntu-dev-
 - **17 · Portainer CE** 自动加入 Docker 检查。新部署的面板可控制本机 Docker，安装后请立即在「Docker 管理中心」创建管理员。详见[本机面板与权限](docs/storage.md#docker-管理中心)。
 - **21 / 35 · WPS 和 ChatGPT** 部分网络下厂商会要求浏览器下载。工具可核对本地的对应版本安装包。**03 · 百度网盘** 该版本官方桌面启动器带 `--no-sandbox`。请阅读[下载与沙箱说明](docs/desktop.md#常用软件选装)。
 - **41 · 电源** 插电时不因空闲锁屏，离开请按 Super + L。**44 · 会话备份** 会创建用户私有的本机未加密归档。**49 · 剪贴板** 仅支持 X11，按快捷键启动。**50 · F8** 先备份再追加 Bash 配置。
+- **51 · UU 远程** 的官方 deb 会启用并启动后台服务。**52 · DeepSeek Harness** 是候选版 AppImage，厂商启动器在系统禁止用户命名空间时可能关闭应用内沙箱。请阅读[两款应用的安装说明](docs/desktop.md#uu-远程和-deepseek-harness)。
 
 <details>
 <summary>展开 52 项菜单和命令行名称</summary>
@@ -109,7 +141,7 @@ python3 -I <(wget -nv -O- https://raw.githubusercontent.com/guoyi248/ubuntu-dev-
 
 ## 下载后离线查看脚本
 
-如需保留代码，可下载 [v0.4.0 源码压缩包](https://github.com/guoyi248/ubuntu-dev-setup/archive/refs/tags/v0.4.0.zip)。解压后在项目目录打开终端。下面第一条仅预览，第二条会在选择并确认后执行安装。下载安装包依然需要联网。
+如需保留代码，可下载 [v0.5.0 源码压缩包](https://github.com/guoyi248/ubuntu-dev-setup/archive/refs/tags/v0.5.0.zip)。解压后在项目目录打开终端。下面第一条仅预览，第二条会在选择并确认后执行安装。下载安装包依然需要联网。
 
 ```bash
 /usr/bin/python3 setup.py --menu
@@ -169,4 +201,6 @@ python3 -I <(wget -nv -O- https://raw.githubusercontent.com/guoyi248/ubuntu-dev-
 ./setup.py --add docker monitor power plugins
 ```
 
-测试在临时目录和模拟环境中检查命令计划、目录冲突、配置保护、快照恢复和备份范围，也覆盖选装、取消、下载校验及 ZIP 解包。软件版本跟随上游软件源，安装前建议先在一台新建虚拟机上试用。
+测试在临时目录和模拟环境中检查命令计划、目录冲突、配置保护、快照恢复和备份范围，也覆盖选装、取消、离线启动、网络探测、下载校验及 ZIP 解包。APT 和商店软件随上游更新，清单中的厂商包锁定具体版本。
+
+维护者可用 `/usr/bin/python3 build.py` 在 `dist/` 生成下载页、单文件版、校验文件和在线启动脚本。打包只包含运行所需的源码，脚本内嵌同一份 `go.pyz`。原有的 [go.py](go.py) 在线入口继续支持旧命令。

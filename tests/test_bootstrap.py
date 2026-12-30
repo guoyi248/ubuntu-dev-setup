@@ -87,7 +87,7 @@ class ExtraAppTests(unittest.TestCase):
             patch("extras.apps.installed", return_value=False),
             patch(
                 "extras.apps.prepare",
-                side_effect=lambda app, folder: folder / app.filename,
+                side_effect=lambda app, folder, **kwargs: folder / app.filename,
             ),
             patch("subprocess.run") as run,
             patch("builtins.print") as messages,

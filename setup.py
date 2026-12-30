@@ -234,12 +234,18 @@ def main():
     )
     selection = p.add_mutually_exclusive_group()
     selection.add_argument(
+        "--check", action="store_true", help="只测试第三方安装包的下载入口"
+    )
+    selection.add_argument(
         "--menu", action="store_true", help="按编号选择开发环境、应用、容器与桌面设置"
     )
     selection.add_argument(
         "--only", nargs="+", choices=MODULES, help="仅执行指定模块，空格分隔"
     )
     p.add_argument("--add", nargs="+", choices=MODULES, default=[], help="额外加入模块")
+    p.add_argument(
+        "--packages", type=Path, help="优先匹配本地目录中通过校验的厂商安装包"
+    )
     p.add_argument(
         "--deb",
         action="append",
@@ -248,6 +254,14 @@ def main():
         help="额外安装明确指定的可信本地 deb，可重复",
     )
     args = p.parse_args()
+    if args.check:
+        if args.apply or args.add or args.deb or args.packages:
+            p.error("--check 只能单独使用")
+        from extras.network import check
+
+        sys.exit(check())
+    if args.packages and not args.packages.is_dir():
+        p.error("--packages 需要一个已有目录")
     initial = menu.choose() if args.menu else args.only or DEFAULT
     if not initial:
         print("已取消，未执行任何操作。")
@@ -301,7 +315,11 @@ def main():
             )
         harness = None
         for app in pending:
-            path = apps.prepare(app, folder) if args.apply else folder / app.filename
+            path = (
+                apps.prepare(app, folder, packages=args.packages)
+                if args.apply
+                else folder / app.filename
+            )
             if app.appimage:
                 harness = path
             else:
@@ -310,11 +328,7 @@ def main():
             print("+", shlex.join(command), flush=True)
             if args.apply:
                 subprocess.run(command, check=True)
-    print(
-        "执行完成。请查看上方跳过项。"
-        if args.apply
-        else "预览结束，未修改系统。加 --apply 执行。"
-    )
+    print("执行完成。请查看上方跳过项。" if args.apply else "预览结束，未修改系统。")
 
 
 if __name__ == "__main__":

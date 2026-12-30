@@ -77,6 +77,10 @@ GROUPS = {
         ("clipboard", "隐私剪贴板 · X11"),
         ("history", "Bash 彩色提示符与 F8 历史搜索"),
     ],
+    "远程与 AI": [
+        ("uuyc", "网易 UU 远程"),
+        ("deepseek", "DeepSeek Harness"),
+    ],
 }
 LABELS = dict(option for group in GROUPS.values() for option in group)
 KEYS = tuple(LABELS)
@@ -101,6 +105,7 @@ def parse_choices(text):
     names.update({f"{i:02d}": key for i, key in enumerate(KEYS, 1)})
     names.update({key: key for key in (*KEYS, *BUNDLES)})
     names.update({app.label.lower(): key for key, app in APPS.items()})
+    names.update({"uu": "uuyc", "uu远程": "uuyc", "deepseek-harness": "deepseek"})
     result = []
     for word in re.split(r"[\s,，、]+", text):
         if word in ("a", "apps", "all", "全选"):

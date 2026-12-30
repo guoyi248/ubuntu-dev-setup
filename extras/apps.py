@@ -23,6 +23,11 @@ class App:
     size: int
     sha256: str
     zip_sha256: str = ""
+    appimage: bool = False
+
+    @property
+    def filename(self):
+        return self.package + (".AppImage" if self.appimage else ".deb")
 
 
 APPS = {
@@ -181,10 +186,37 @@ APPS = {
         574534378,
         "7b3b25acb55f66471981e2884990c235013feb097214e833815eb6cc19e988be",
     ),
+    "uuyc": App(
+        "网易 UU 远程",
+        "uuyc",
+        "4.53.0.8311-1",
+        "",
+        "https://api.nrd.nie.163.com/api/v1/release/dl/8?channel=gwqd",
+        54139980,
+        "1a12441fc115fd023840990afc94afdc2feeb28a211a4f9d624685f4cb4b215c",
+    ),
+    "deepseek": App(
+        "DeepSeek Harness",
+        "deepseek-harness",
+        "0.4.0-rc.2",
+        "",
+        "https://download.deepseek.com/desktop/dsh-latest-linux-x64.AppImage",
+        411680540,
+        "12bd5c60a393b1cbe0fcaa2a39ce18e4ac0a82ce0524b33748fb662ee0648b4b",
+        appimage=True,
+    ),
 }
 
 
 def installed(app):
+    if app.appimage:
+        home = Path.home()
+        return (
+            (home / ".local/share/deepseek-harness/launch").is_file()
+            or (home / ".local/share/applications/deepseek-harness.desktop").is_file()
+            or any((home / "Applications/DeepSeek").glob("deepseek-harness-*.AppImage"))
+            or bool(shutil.which("deepseek-harness"))
+        )
     if (
         app.package == "localsend"
         and (
@@ -220,8 +252,16 @@ def pending(modules):
     if selected:
         total = sum(app.size for app in selected)
         print(
-            f"将下载约 {total / 1_000_000:.0f} MB。核验后由 APT 安装，厂商脚本可能以管理员权限运行。"
+            f"将下载约 {total / 1_000_000:.0f} MB。校验后安装，APT 依赖和 deb 安装脚本可能需要管理员权限。"
         )
+        if APPS["uuyc"] in selected:
+            print(
+                "UU 远程的官方安装包会启用并启动后台服务。请只在本人有权管理的电脑上安装，登录和远控授权由本人完成。"
+            )
+        if APPS["deepseek"] in selected:
+            print(
+                "DeepSeek Harness 为候选版 AppImage。厂商启动器在用户命名空间不可用时可能关闭应用内沙箱。"
+            )
         if any(app.package in MANUAL for app in selected):
             print("WPS 和 ChatGPT 可能要求浏览器下载，届时按提示提供对应版本的 deb。")
         if APPS["baidunetdisk"] in selected:
@@ -348,11 +388,15 @@ def verify(path, expected):
 
 
 def prepare(app, folder):
-    deb = folder / (app.package + ".deb")
+    deb = folder / app.filename
     source = deb.with_suffix(".zip") if app.zip_sha256 else deb
     print(f"正在准备 {app.label}  {app.url}", flush=True)
     try:
         download(app, source)
+        if app.appimage:
+            verify(source, app.sha256)
+            print(f"  ✓ {app.label} {app.version} x86_64 AppImage 校验通过")
+            return source
         if app.zip_sha256:
             verify(source, app.zip_sha256)
             with zipfile.ZipFile(source) as archive:

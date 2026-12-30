@@ -11,8 +11,8 @@ from extras import apps, menu, portainer, shortcuts
 
 class MenuTests(unittest.TestCase):
     def test_all_choices_are_wired(self):
-        self.assertEqual(len(menu.KEYS), 50)
-        self.assertEqual(menu.parse_choices("1-50"), list(menu.KEYS))
+        self.assertEqual(len(menu.KEYS), 52)
+        self.assertEqual(menu.parse_choices("1-52"), list(menu.KEYS))
         self.assertEqual(menu.parse_choices("d"), setup.resolve(setup.DEFAULT))
         supported = (
             set(setup.PACKAGES)
@@ -34,7 +34,7 @@ class MenuTests(unittest.TestCase):
             menu.parse_choices("07-09, 7 08 java 12-14 17"),
             ["base", "java", "python", "code", "idea", "pycharm", "portainer"],
         )
-        for bad in ("0-8", "17-3", "51", "bad", "a;id"):
+        for bad in ("0-8", "17-3", "53", "bad", "a;id"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 menu.parse_choices(bad)
 

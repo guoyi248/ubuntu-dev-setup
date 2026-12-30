@@ -103,9 +103,9 @@ def resolve(keys):
     return keys
 
 
-def tasks(modules, debs):
+def tasks(modules, debs, *, harness=None):
     modules = resolve(modules)
-    packages = []
+    packages = ["libfuse2t64", "squashfs-tools"] if harness else []
     if (
         "node" in modules
         and not shutil.which("npm")
@@ -150,6 +150,8 @@ def tasks(modules, debs):
             *dict.fromkeys(packages),
             *map(str, debs),
         ]
+    if harness:
+        yield ["/usr/bin/python3", str(HERE / "extras/harness.py"), str(harness)]
     for key in missing:
         yield ["sudo", "snap", "install", IDE[key][0], "--classic"]
     for name in regular_snaps:
@@ -290,16 +292,21 @@ def main():
             print("已取消，未执行任何操作。")
             return
     with ExitStack() as stack:
+        folder = Path("<临时目录>")
         if pending and args.apply:
             folder = Path(
                 stack.enter_context(
                     tempfile.TemporaryDirectory(prefix="ubuntu-dev-apps-")
                 )
             )
-            debs.extend(apps.prepare(app, folder) for app in pending)
-        elif pending:
-            debs.extend(Path("<临时目录>") / (app.package + ".deb") for app in pending)
-        for command in tasks(modules, debs):
+        harness = None
+        for app in pending:
+            path = apps.prepare(app, folder) if args.apply else folder / app.filename
+            if app.appimage:
+                harness = path
+            else:
+                debs.append(path)
+        for command in tasks(modules, debs, harness=harness):
             print("+", shlex.join(command), flush=True)
             if args.apply:
                 subprocess.run(command, check=True)

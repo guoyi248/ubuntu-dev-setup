@@ -109,6 +109,8 @@ class SelectionTests(unittest.TestCase):
                 "antigravity",
                 "claude",
                 "chatgpt",
+                "uuyc",
+                "deepseek",
             },
         )
         for app in apps.APPS.values():

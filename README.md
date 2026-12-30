@@ -1,16 +1,20 @@
 # Ubuntu 开荒工具 · ubuntu-dev-setup
 
-**Ubuntu 24.04 LTS · GNOME · x86_64** 的中文选装工具。50 个选项覆盖开发、办公、容器、数据库客户端、AI、游戏和桌面设置。用系统 Python 运行，无需预装 pip 包。
+**Ubuntu 24.04 LTS · GNOME · x86_64** 的中文选装工具。52 个选项覆盖开发、办公、容器、数据库客户端、AI、游戏和桌面设置。用系统 Python 运行，无需预装 pip 包。
 
 ## 一条命令打开选装菜单
 
-用普通用户在终端粘贴下面一行。它会下载 v0.3.0 到临时目录，打开菜单。**只安装所选项目和所需依赖**。这条命令不需要预装 Git。
+在 Ubuntu 自带的 Bash 终端中粘贴一行，使用普通用户打开菜单。**无需 Git、curl 或 pip**。先看[启动脚本](go.py)，确认信任此仓库后再运行。
 
 ```bash
-d=$(mktemp -d) && wget -q --show-progress -O "$d/setup.tar.gz" https://github.com/guoyi248/ubuntu-dev-setup/archive/refs/tags/v0.3.0.tar.gz && tar -xzf "$d/setup.tar.gz" -C "$d" --strip-components=1 && cd "$d" && /usr/bin/python3 setup.py --menu --apply
+python3 -I <(wget -nv -O- https://raw.githubusercontent.com/guoyi248/ubuntu-dev-setup/main/go.py)
 ```
 
-在终端输入编号，支持空格、逗号和连续区间。工具会先列出选择、依赖与注意事项。输入 `y` 确认，直接回车取消。删掉命令最后的 `--apply` 只预览。
+输入编号，支持空格、逗号和连续区间。看到清单后输入 `y` 确认，直接回车取消。输入 `d` 选择默认开发环境，输入 `51 52` 只选 UU 远程和 DeepSeek Harness。想预览时，在上面整行末尾加上 ` --preview`。
+
+- **没有 wget** 时，用浏览器将 [go.py](https://raw.githubusercontent.com/guoyi248/ubuntu-dev-setup/main/go.py) 保存到本机，在文件所在目录运行 `python3 -I go.py`。
+- 启动器用 Python 标准库下载固定版本的源码，核对运行文件的 SHA-256 后在临时目录中打开菜单，退出即清理。需要联网访问 GitHub。仅安装所选项目及所需依赖。
+- **51 · UU 远程** 的官方 deb 会启用并启动后台服务。**52 · DeepSeek Harness** 是候选版 AppImage，厂商启动器在系统禁止用户命名空间时可能关闭应用内沙箱。请阅读[两款应用的安装说明](docs/desktop.md#uu-远程和-deepseek-harness)。
 
 | 想做什么 | 在菜单输入 |
 |---|---|
@@ -31,7 +35,7 @@ d=$(mktemp -d) && wget -q --show-progress -O "$d/setup.tar.gz" https://github.co
 - **41 · 电源** 插电时不因空闲锁屏，离开请按 Super + L。**44 · 会话备份** 会创建用户私有的本机未加密归档。**49 · 剪贴板** 仅支持 X11，按快捷键启动。**50 · F8** 先备份再追加 Bash 配置。
 
 <details>
-<summary>展开 50 项菜单和命令行名称</summary>
+<summary>展开 52 项菜单和命令行名称</summary>
 
 | 编号 | 分类 | 菜单项和命令行名称 |
 |---|---|---|
@@ -85,6 +89,8 @@ d=$(mktemp -d) && wget -q --show-progress -O "$d/setup.tar.gz" https://github.co
 | 48 |  | MangoHud、Vulkan 与 Mesa 工具 · `gaming` |
 | 49 | 个人快捷工具 | 隐私剪贴板 · X11 · `clipboard` |
 | 50 |  | Bash 彩色提示符与 F8 历史搜索 · `history` |
+| 51 | 远程与 AI | 网易 UU 远程 · `uuyc` |
+| 52 |  | DeepSeek Harness · `deepseek` |
 
 </details>
 
@@ -101,21 +107,13 @@ d=$(mktemp -d) && wget -q --show-progress -O "$d/setup.tar.gz" https://github.co
 ./setup.py --add go node portainer dbeaver redisinsight localsend --apply
 ```
 
-## 一条命令安装默认开发环境
+## 下载后离线查看脚本
 
-在本机桌面打开终端，用普通用户粘贴下面一行。命令会下载 v0.3.0 到新的临时目录，显示目录位置，然后安装默认模块。只运行默认开发环境的组合，额外项目请使用菜单。安装软件时会提示输入本机 sudo 密码，IDE 首次启动时可能要求确认条款。
-
-```bash
-d=$(mktemp -d) && echo "$d" && wget -q --show-progress -O "$d/setup.tar.gz" https://github.com/guoyi248/ubuntu-dev-setup/archive/refs/tags/v0.3.0.tar.gz && tar -xzf "$d/setup.tar.gz" -C "$d" --strip-components=1 && cd "$d" && /usr/bin/python3 setup.py --apply
-```
-
-**想先检查改动**，删掉最后的 `--apply` 即可预览。已安装 Git 的用户也可以把代码留在本机，便于按需重跑。
+如需保留代码，可下载 [v0.4.0 源码压缩包](https://github.com/guoyi248/ubuntu-dev-setup/archive/refs/tags/v0.4.0.zip)。解压后在项目目录打开终端。下面第一条仅预览，第二条会在选择并确认后执行安装。下载安装包依然需要联网。
 
 ```bash
-git clone --branch v0.3.0 --depth 1 https://github.com/guoyi248/ubuntu-dev-setup.git
-cd ubuntu-dev-setup
-/usr/bin/python3 setup.py
-/usr/bin/python3 setup.py --apply
+/usr/bin/python3 setup.py --menu
+/usr/bin/python3 setup.py --menu --apply
 ```
 
 ## 默认组合与常用模块

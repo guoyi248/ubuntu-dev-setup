@@ -48,7 +48,7 @@ IDEA 和 PyCharm 在 Settings 中搜索 HTTP Proxy，选择本机已有代理。
 
 ## 常用软件选装
 
-`./setup.py --menu --apply` 打开 50 项菜单，支持编号、区间和模块名。`a` 仅选择最初的 1 至 6 项。`d` 选择默认开发环境。只想预览时执行 `./setup.py --menu`。通过 `--only` 点名安装时无需菜单确认。通过 `--add` 可以和开发环境一起安装。
+`./setup.py --menu --apply` 打开 52 项菜单，支持编号、区间和模块名。`a` 仅选择最初的 1 至 6 项。`d` 选择默认开发环境。只想预览时执行 `./setup.py --menu`。通过 `--only` 点名安装时无需菜单确认。通过 `--add` 可以和开发环境一起安装。
 
 以下说明针对第三方 deb。Ubuntu 软件源、Snap、npm 和 Docker 镜像各自处理下载。
 
@@ -66,6 +66,18 @@ IDEA 和 PyCharm 在 Settings 中搜索 HTTP Proxy，选择本机已有代理。
 如果上游替换了同名文件或链接失效，工具会在本次安装开始前停止。请查看仓库更新，或暂时去掉该应用重试。保留完整校验，避免把错误页面或未经核实的新文件交给 APT。
 
 **百度网盘 8.11.2** 的官方 deb 中，桌面启动项带有 `--no-sandbox`，这会关闭应用内的 Chromium 沙箱。工具会在确认前提示，沿用厂商启动方式，不修改全局 AppArmor、内核设置或已有独立沙箱配置。对沙箱有要求时请暂不选装。网盘下载位置由本人在应用内选择。
+
+## UU 远程和 DeepSeek Harness
+
+在菜单中输入 `51 52`，或在项目目录运行 `./setup.py --only uuyc deepseek --apply`。这两项均需主动选择，已有的前 50 项编号保持不变。
+
+**51 · 网易 UU 远程** 使用[网易安装脚本](https://uuyc.163.com/install.sh)公布的 HTTPS 下载入口，校验 Linux amd64 安装包 `uuyc 4.53.0.8311-1` 后交给 APT。安装器不会执行远程 Shell 脚本。官方 deb 的安装步骤会启动并启用 `uuyc.socket` 和 `uuyc.service`。请只在自己有权管理的设备上使用。登录、设备绑定和远控授权由本人操作，工具不会设置访问密码或修改防火墙。
+
+**52 · DeepSeek Harness** 下载 [DeepSeek 官方 Linux AppImage](https://download.deepseek.com/desktop/dsh-latest-linux-x64.AppImage)，本版核对的是 `0.4.0-rc.2`。安装器通过 Ubuntu 软件源补齐 `libfuse2t64` 和 `squashfs-tools`，把程序和图标放进 `~/Applications/DeepSeek/`，并在 `~/.local/share/applications/` 创建桌面入口。启动时请从应用菜单搜索 DeepSeek Harness。安装过程不会启动应用、登录账户或配置 API 密钥。
+
+这个版本的官方 AppRun 会检查用户命名空间是否可用，检查失败时可能自动附加 `--no-sandbox`。本工具不调整 AppArmor、内核或系统沙箱设置。如果需要强制使用应用内沙箱，建议先跳过该选项。
+
+两款软件均固定安装包大小与 SHA-256。上游若更新同一个下载地址的内容，校验会阻止安装。请先查看仓库是否发布了新版。检测到已有 UU 包或常见位置的 DeepSeek 启动项、AppImage 时，会保留原安装。
 
 ## 厂商下载页与本地安装包
 
